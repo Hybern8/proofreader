@@ -48,12 +48,17 @@ def read_document(path: str | Path) -> str:
 
 def _read_txt(path: Path) -> str:
     raw = path.read_bytes()
+    text = None
     for encoding in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
         try:
-            return raw.decode(encoding)
+            text = raw.decode(encoding)
+            break
         except UnicodeDecodeError:
             continue
-    return raw.decode("utf-8", errors="replace")
+    if text is None:
+        text = raw.decode("utf-8", errors="replace")
+    # Normalise Windows/Mac line endings so offsets and exports are stable.
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def _read_docx(path: Path) -> str:
@@ -106,7 +111,7 @@ def _read_pdf(path: Path) -> str:
 
 def write_txt(path: str | Path, text: str) -> Path:
     path = Path(path)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="\n")
     return path
 
 

@@ -22,6 +22,12 @@ def test_txt_round_trip(tmp_path):
     assert read_document(path) == "Café costs €3.50.\n\nSecond paragraph."
 
 
+def test_txt_windows_line_endings_normalised(tmp_path):
+    path = tmp_path / "windows.txt"
+    path.write_bytes(b"First line.\r\n\r\nSecond paragraph.\r\n")
+    assert read_document(path) == "First line.\n\nSecond paragraph.\n"
+
+
 def test_txt_latin1_fallback(tmp_path):
     path = tmp_path / "old.txt"
     path.write_bytes("Café fermé".encode("cp1252"))
