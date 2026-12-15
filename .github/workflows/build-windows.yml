@@ -1,0 +1,53 @@
+name: Build Proofreader installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "README.md"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: python -m pytest tests/ -q
+
+      - name: Build app with PyInstaller
+        run: pyinstaller proofreader.spec --noconfirm
+
+      - name: Smoke check bundled spelling dictionary
+        shell: pwsh
+        run: |
+          $proc = Start-Process -FilePath "dist\Proofreader\Proofreader.exe" `
+            -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
+          if ($proc.ExitCode -ne 0) {
+            throw "Proofreader --self-test failed with exit code $($proc.ExitCode)"
+          }
+          Write-Host "Self-test passed: engine and dictionary work packaged."
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Compile installer
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\Proofreader.iss'
+
+      - name: Upload setup.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: Proofreader-Setup
+          path: dist-installer/Proofreader-Setup.exe
+          if-no-files-found: error

@@ -1,0 +1,2 @@
+pyspellchecker==0.9.1
+pypdf==7.4.0
